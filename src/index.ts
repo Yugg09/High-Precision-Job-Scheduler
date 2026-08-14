@@ -1,31 +1,29 @@
 /**
  * =============================================================================
- * src/index.ts — application entry point
+ * src/index.ts — application entry point and dependency wiring
  *
- * This is intentionally minimal: it boots Express, loads environment variables,
- * and exposes a health check. Controllers, routes, DB, Redis clients, and
- * domain logic will be added in later steps — not here.
+ * Boots the process: loads env, builds the dependency graph via constructor
+ * injection (manual DI — no tsyringe), creates the Express app, and starts
+ * the HTTP listener. This is the only place concrete implementations are chosen.
  * =============================================================================
  */
 
 import 'dotenv/config';
-import express, { type Express, type Request, type Response } from 'express';
 
-const app: Express = express();
+import { createApp } from './app';
+import { JobController } from './controllers/job.controller';
+import { InMemoryJobRepository } from './repositories/in-memory-job.repository';
+import { SchedulerService } from './services/scheduler.service';
+
 const port = Number(process.env.PORT) || 3000;
 
-// Parse JSON request bodies (standard for REST APIs)
-app.use(express.json());
+// Manual dependency injection — concrete types wired at the composition root.
+const jobRepository = new InMemoryJobRepository();
+const schedulerService = new SchedulerService(jobRepository);
+const jobController = new JobController(schedulerService);
 
-/**
- * Liveness probe — used by Docker / load balancers to confirm the process is up.
- * Does not check DB or Redis yet; that belongs in a readiness probe later.
- */
-app.get('/health', (_req: Request, res: Response): void => {
-  res.status(200).json({ status: 'ok' });
-});
+const app = createApp(jobController);
 
 app.listen(port, () => {
-  // Bootstrap log until a structured logger is added later
   console.log(`Server listening on port ${port}`);
 });

@@ -13,7 +13,7 @@ This repository currently contains **project setup only** — no business logic,
 | Runtime      | Node.js 20+                     |
 | Language     | TypeScript (strict)             |
 | HTTP         | Express                         |
-| Database     | PostgreSQL 16                   |
+| Database     | PostgreSQL 17                   |
 | Cache/Broker | Redis 7                         |
 | Containers   | Docker + Docker Compose         |
 | Quality      | ESLint 9 + Prettier             |
@@ -43,6 +43,44 @@ This repository currently contains **project setup only** — no business logic,
 - Node.js **>= 20**
 - npm **>= 10**
 - Docker Desktop (for Compose)
+
+---
+
+## PostgreSQL in Docker (Module 3.1)
+
+Module 3.1 runs PostgreSQL inside Docker with a persistent volume, health check, and credentials from `.env`. pgAdmin is included for local inspection. The Node.js app does **not** connect to PostgreSQL yet — this step verifies infrastructure only.
+
+```bash
+# 1. Create your local env file (required — compose reads POSTGRES_* from .env)
+cp .env.example .env
+
+# 2. Start PostgreSQL + pgAdmin in the background
+docker compose up -d
+
+# 3. Confirm containers are running (postgres should show "healthy")
+docker compose ps
+
+# 4. Inspect PostgreSQL logs if startup fails or health check stalls
+docker compose logs postgres
+```
+
+**pgAdmin:** open [http://localhost:5050](http://localhost:5050) (default login from `.env.example`: `admin@local.dev` / `admin`). Register a server with:
+
+| Field    | Value                                      |
+| -------- | ------------------------------------------ |
+| Host     | `postgres` (Docker network hostname)       |
+| Port     | `5432`                                     |
+| Database | value of `POSTGRES_DB` in `.env`           |
+| Username | value of `POSTGRES_USER` in `.env`         |
+| Password | value of `POSTGRES_PASSWORD` in `.env`     |
+
+**Host CLI:** connect from your machine with `psql` using `POSTGRES_HOST=localhost` and `POSTGRES_PORT` from `.env`.
+
+To start only database tooling without the API:
+
+```bash
+docker compose up -d postgres pgadmin
+```
 
 ---
 

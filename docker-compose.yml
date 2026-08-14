@@ -1,36 +1,66 @@
 # =============================================================================
 # docker-compose.yml — local development stack
-# Starts PostgreSQL, Redis, and the API app together.
-# Usage: docker compose up --build
+#
+# Module 3.1: PostgreSQL runs in Docker with a persistent volume, health check,
+# and credentials sourced from .env. pgAdmin is included for local inspection.
+#
+# Start infrastructure only (no API build):
+#   docker compose up -d postgres pgadmin
+#
+# Full stack (API + Redis + Postgres):
+#   docker compose up --build
 # =============================================================================
 
 services:
   # ---------------------------------------------------------------------------
-  # PostgreSQL — primary relational database
+  # PostgreSQL — primary relational database (system of record for jobs)
+  # Image postgres:17 per Module 3.1; data survives restarts via named volume.
+  # All POSTGRES_* values are read from .env (see .env.example).
   # ---------------------------------------------------------------------------
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17
     container_name: hp-scheduler-postgres
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-scheduler}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scheduler_secret}
-      POSTGRES_DB: ${POSTGRES_DB:-hp_job_scheduler}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      # Expose for local tools (psql, GUI clients); app inside Docker uses service name
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '${POSTGRES_PORT}:5432'
     volumes:
-      # Persist data across container restarts
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'pg_isready -U ${POSTGRES_USER:-scheduler} -d ${POSTGRES_DB:-hp_job_scheduler}',
-        ]
+      # Uses container env vars (populated from .env) — not host interpolation.
+      test: ['CMD-SHELL', 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # pgAdmin — browser UI for inspecting PostgreSQL during local development.
+  # Connect to host "postgres", port 5432, using POSTGRES_USER / POSTGRES_PASSWORD.
+  # Not used in production; convenience only for Module 3.1 verification.
+  # ---------------------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: hp-scheduler-pgadmin
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@local.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - '${PGADMIN_PORT:-5050}:80'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   # ---------------------------------------------------------------------------
   # Redis — cache / queue broker (wiring comes later; service is ready now)
@@ -52,6 +82,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # API — Node.js / Express application
+  # Node does not connect to PostgreSQL yet (Module 3.1); service unchanged.
   # ---------------------------------------------------------------------------
   api:
     build:
@@ -63,7 +94,6 @@ services:
     env_file:
       - .env
     environment:
-      # Inside the Compose network, use service hostnames (not localhost)
       POSTGRES_HOST: postgres
       REDIS_HOST: redis
       PORT: ${PORT:-3000}
@@ -71,7 +101,6 @@ services:
     ports:
       - '${PORT:-3000}:3000'
     volumes:
-      # Mount source for live reload during development
       - ./src:/app/src
       - ./package.json:/app/package.json
     depends_on:
@@ -82,4 +111,5 @@ services:
 
 volumes:
   postgres_data:
+  pgadmin_data:
   redis_data:
