@@ -1,0 +1,43 @@
+{
+  // TypeScript compiler options for a production Node.js backend.
+  // Strict mode is enabled to catch type errors early and keep the codebase safe.
+  "compilerOptions": {
+    // Emit modern CommonJS suitable for Node.js runtimes.
+    "target": "ES2022",
+    "module": "CommonJS",
+    "lib": ["ES2022"],
+
+    // Compiled JavaScript and declaration maps land in dist/.
+    "outDir": "./dist",
+    "rootDir": "./src",
+
+    // Strict type-checking — required for production-grade TypeScript.
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // Interoperability with CommonJS packages (Express, dotenv, etc.).
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+
+    // Emit source maps for debugging production builds.
+    "sourceMap": true,
+
+    // Skip type-checking of declaration files in node_modules for faster builds.
+    "skipLibCheck": true,
+
+    // Absolute import base relative to the project root.
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,11 @@
+# =============================================================================
+# .prettierignore — files Prettier should skip
+# =============================================================================
+
+node_modules
+dist
+coverage
+package-lock.json
+.env
+.env.*
+*.md

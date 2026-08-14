@@ -1,0 +1,19 @@
+# =============================================================================
+# .dockerignore — exclude files from the Docker build context
+# Keeps images smaller and avoids leaking local secrets into the image.
+# =============================================================================
+
+node_modules
+dist
+coverage
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.md
+.vscode
+.idea
+.DS_Store
+npm-debug.log*
+docker-compose*.yml
